@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>БИРЖА - ПОЧЕМУ КОИН</title>
+
+<!-- favicon -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23ffd24d%22/><text x=%2250%22 y=%2258%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22%23000%22 font-family=%22Arial%22 font-weight=%22900%22>П</text></svg>">
+
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#0b0b1a; color:#fff; }
+  header {
+    padding:15px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background: linear-gradient(90deg,#ff8a00,#ffd24d);
+    color:#000;
+  }
+  header h1 { margin:0; font-size:20px; }
+  header nav { display:flex; gap:10px; }
+  header nav button {
+    background: rgba(0,0,0,0.7);
+    border:none;
+    padding:10px 14px;
+    font-weight:bold;
+    cursor:pointer;
+    border-radius:8px;
+    color:#ffd24d;
+  }
+  header nav button:hover { opacity:0.9; }
+
+  .container { display:flex; gap:20px; padding:20px; }
+  .left,.right { background:#15152d; border-radius:12px; padding:20px; flex:1; }
+  .right { max-width:380px; }
+  .card { background:#1f1f3a; border-radius:10px; padding:15px; margin-bottom:15px; }
+  .card h2 { margin:0 0 10px 0; font-size:18px; }
+  .btn { background:#ffd24d; border:none; padding:10px 20px; font-weight:bold; cursor:pointer; border-radius:8px; color:#000; }
+  .btn:hover { opacity:0.9; }
+  input, select { width:100%; padding:10px; margin-top:10px; border-radius:8px; border:none; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th,td { border:1px solid #333; padding:8px; text-align:center; }
+  canvas { width:100%; height:300px; }
+
+  .login {
+    display:flex; justify-content:center; align-items:center; height:80vh;
+    background: radial-gradient(circle at 20% 20%, #ffdd57, #f0b000 40%, #1b1b1b 100%);
+  }
+  .login-card { background:#15152d; padding:20px; border-radius:12px; width:320px; }
+  .login-card h2 { text-align:center; }
+
+  /* ========== Мобильная версия ========== */
+  @media (max-width: 900px) {
+    .container { flex-direction: column; padding:10px; }
+    .right { max-width: none; }
+    canvas { height: 220px; }
+    header h1 { font-size: 18px; }
+  }
+
+  /* ========== О нас страница ========== */
+  .about {
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .about h2 { margin-top:0; }
+  .about p { color:#ccc; line-height:1.6; }
+
+  /* ========== Order book ========= */
+  .orderbook {
+    display:flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .orderbook table { width: 100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>БИРЖА</h1>
+  <nav>
+    <button onclick="route('exchange')">Биржа</button>
+    <button onclick="route('profile')">Профиль</button>
+    <button onclick="route('orderbook')">Стакан</button>
+    <button onclick="route('about')">О нас</button>
+    <button onclick="openSite()">PochemuCass.com</button>
+  </nav>
+</header>
+
+<div id="app"></div>
+
+<script>
+  const SITE_URL = "https://PochemuCass.com";
+
+  function openSite() {
+    window.open(SITE_URL, "_blank");
+  }
+
+  // --- Routing (SPA) ---
+  let currentRoute = "exchange";
+
+  function route(name) {
+    currentRoute = name;
+    render();
+  }
+
+  // --- localStorage ---
+  const STORAGE_KEY = "pochemu_coin_app";
+
+  function loadData() {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : { users: [], currentUser: null };
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  let appData = loadData();
+
+  function getCurrentUser() {
+    if (!appData.currentUser) return null;
+    return appData.users.find(u => u.email === appData.currentUser);
+  }
+
+  // --- Render ---
+  function render() {
+    const user = getCurrentUser();
+    const app = document.getElementById("app");
+
+    if (currentRoute === "about") {
+      app.innerHTML = `
+        <div class="about">
+          <h2>О нас</h2>
+          <p>
+            Добро пожаловать на демо-биржу <b>ПОЧЕМУ КОИН</b>.
+            Здесь вы можете зарегистрироваться, пополнить баланс, покупать и продавать монеты.
+          </p>
+          <p>
+            Это учебная версия. Реальные платежи и безопасность требуют серверной части и платёжного провайдера.
+          </p>
+          <p>
+            В будущем можно подключить Stripe/PayPal, сделать order book и полноценную биржу.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    if (currentRoute === "profile") {
+      if (!user) return route("exchange");
+
+      app.innerHTML = `
+        <div class="about">
+          <h2>Профиль</h2>
+          <p><b>Email:</b> ${user.email}</p>
+          <p><b>USD:</b> ${user.usd.toFixed(2)}</p>
+          <p><b>ПОЧЕМУ КОИН:</b> ${user.coins.toFixed(4)}</p>
+          <p><b>Сделок:</b> ${user.history.length}</p>
+          <button class="btn" onclick="logout()">Выйти</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (currentRoute === "orderbook") {
+      if (!user) return route("exchange");
+
+      app.innerHTML = `
+        <div class="container">
+          <div class="left">
+            <div class="card">
+              <h2>📈 Аналитика цены</h2>
+              <canvas id="chart"></canvas>
+            </div>
+          </div>
+
+          <div class="right">
+            <div class="card">
+              <h2>📌 Стакан ордеров</h2>
+              <div class="orderbook">
+                <table>
+                  <thead>
+                    <tr><th>Buy</th><th>Цена</th><th>Кол-во</th></tr>
+                  </thead>
+                  <tbody id="buyBook"></tbody>
+                </table>
+                <table>
+                  <thead>
+                    <tr><th>Sell</th><th>Цена</th><th>Кол-во</th></tr>
+                  </thead>
+                  <tbody id="sellBook"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      loadOrderBook();
+      updatePrice();
+      return;
+    }
+
+    // Exchange page
+    if (!user) {
+      app.innerHTML = `
+        <div class="login">
+          <div class="login-card">
+            <h2>Вход / Регистрация</h2>
+            <input id="email" type="email" placeholder="Email">
+            <input id="pass" type="password" placeholder="Пароль">
+            <button class="btn" onclick="login()">Войти</button>
+            <button class="btn" style="margin-top:10px;" onclick="register()">Зарегистрироваться</button>
+            <p style="font-size:12px; margin-top:10px; color:#aaa;">
+              Это демо. Настоящие платежи требуют сервер и платёжный провайдер.
+            </p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    app.innerHTML = `
+      <div class="container">
+        <div class="left">
+          <div class="card">
+            <h2>📈 Аналитика цены</h2>
+            <canvas id="chart"></canvas>
+          </div>
+
+          <div class="card">
+            <h2>📊 История сделок</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Время</th>
+                  <th>Тип</th>
+                  <th>Количество</th>
+                  <th>Цена</th>
+                </tr>
+              </thead>
+              <tbody id="history"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="right">
+          <div class="card">
+            <h2>💰 Баланс</h2>
+            <p>USD: <span id="usdBalance">${user.usd.toFixed(2)}</span></p>
+            <p>ПОЧЕМУ КОИН: <span id="coinBalance">${user.coins.toFixed(4)}</span></p>
+            <p style="font-size:12px; color:#aaa;">Пользователь: ${user.email}</p>
+            <button class="btn" style="margin-top:10px;" onclick="logout()">Выйти</button>
+          </div>
+
+          <div class="card">
+            <h2>💳 Пополнение (симуляция карты)</h2>
+            <label>Сумма USD:</label>
+            <input type="number" id="depositAmount" value="100" min="1">
+            <button class="btn" onclick="deposit()">Пополнить</button>
+            <p style="font-size:12px; color:#aaa; margin-top:10px;">
+              В реальном приложении здесь будет платежная форма (Stripe/PayPal).
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>🛒 Купить / Продать</h2>
+            <label>Количество:</label>
+            <input type="number" id="amount" value="1" min="1">
+            <button class="btn" onclick="buy()">Купить</button>
+            <button class="btn" style="margin-top:10px;" onclick="sell()">Продать</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    loadHistory();
+    updateBalances();
+    updatePrice();
+  }
+
+  function register() {
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("pass").value;
+
+    if (!email || !pass) return alert("Введите email и пароль");
+    if (appData.users.find(u => u.email === email)) return alert("Пользователь уже существует");
+
+    appData.users.push({ email, pass, usd: 0, coins: 0, history: [] });
+    appData.currentUser = email;
+    saveData(appData);
+    render();
+  }
+
+  function login() {
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("pass").value;
+    const user = appData.users.find(u => u.email === email && u.pass === pass);
+
+    if (!user) return alert("Неверный email или пароль");
+    appData.currentUser = email;
+    saveData(appData);
+    render();
+  }
+
+  function logout() {
+    appData.currentUser = null;
+    saveData(appData);
+    render();
+  }
+
+  function updateBalances() {
+    const user = getCurrentUser();
+    if (!user) return;
+    document.getElementById("usdBalance").innerText = user.usd.toFixed(2);
+    document.getElementById("coinBalance").innerText = user.coins.toFixed(4);
+  }
+
+  function loadHistory() {
+    const user = getCurrentUser();
+    const historyEl = document.getElementById("history");
+    historyEl.innerHTML = "";
+    if (!user || !user.history) return;
+
+    user.history.slice().reverse().forEach(h => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${new Date(h.time).toLocaleTimeString()}</td>
+        <td>${h.type}</td>
+        <td>${h.amount}</td>
+        <td>${h.price.toFixed(2)}</td>
+      `;
+      historyEl.appendChild(row);
+    });
+  }
+
+  function addHistory(type, amount, price) {
+    const user = getCurrentUser();
+    if (!user) return;
+    user.history.push({ time: Date.now(), type, amount, price });
+    saveData(appData);
+    loadHistory();
+  }
+
+  function deposit() {
+    const user = getCurrentUser();
+    const amount = Number(document.getElementById("depositAmount").value);
+    if (amount <= 0) return alert("Введите сумму");
+
+    user.usd += amount;
+    const coins = amount * 0.1;
+    user.coins += coins;
+
+    saveData(appData);
+    updateBalances();
+    addHistory("DEPOSIT", coins, price);
+    alert(`Пополнение успешно! Вы получили ${coins.toFixed(4)} ПОЧЕМУ КОИН`);
+  }
+
+  let price = 10;
+  let priceHistory = [];
+
+  function buy() {
+    const user = getCurrentUser();
+    const amount = Number(document.getElementById("amount").value);
+    const cost = amount * price;
+    if (cost > user.usd) return alert("Недостаточно USD");
+
+    user.usd -= cost;
+    user.coins += amount;
+    saveData(appData);
+    updateBalances();
+    addHistory("BUY", amount, price);
+  }
+
+  function sell() {
+    const user = getCurrentUser();
+    const amount = Number(document.getElementById("amount").value);
+    if (amount > user.coins) return alert("Недостаточно монет");
+
+    user.coins -= amount;
+    user.usd += amount * price;
+    saveData(appData);
+    updateBalances();
+    addHistory("SELL", amount, price);
+  }
+
+  function updatePrice() {
+    const change = (Math.random() - 0.5) * 0.5;
+    price = Math.max(0.1, price + change);
+    priceHistory.push(price);
+    if (priceHistory.length > 50) priceHistory.shift();
+    drawChart();
+  }
+
+  function drawChart() {
+    const canvas = document.getElementById("chart");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "#333";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, (canvas.height / 5) * i);
+      ctx.lineTo(canvas.width, (canvas.height / 5) * i);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#ffd24d";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+
+    const maxPrice = Math.max(...priceHistory);
+    const minPrice = Math.min(...priceHistory);
+
+    priceHistory.forEach((p, i) => {
+      const x = (canvas.width / (priceHistory.length - 1)) * i;
+      const y = canvas.height - ((p - minPrice) / (maxPrice - minPrice + 0.0001)) * canvas.height;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "20px Arial";
+    ctx.fillText("Цена: $" + price.toFixed(2), 10, 30);
+  }
+
+  // --- Order book ---
+  function loadOrderBook() {
+    const buyBook = document.getElementById("buyBook");
+    const sellBook = document.getElementById("sellBook");
+    if (!buyBook || !sellBook) return;
+
+    buyBook.innerHTML = "";
+    sellBook.innerHTML = "";
+
+    for (let i = 0; i < 8; i++) {
+      const buyPrice = (price - Math.random() * 0.5).toFixed(2);
+      const sellPrice = (price + Math.random() * 0.5).toFixed(2);
+      const buyAmount = (Math.random() * 10).toFixed(2);
+      const sellAmount = (Math.random() * 10).toFixed(2);
+
+      const buyRow = document.createElement("tr");
+      buyRow.innerHTML = `<td>Buy</td><td>${buyPrice}</td><td>${buyAmount}</td>`;
+      buyBook.appendChild(buyRow);
+
+      const sellRow = document.createElement("tr");
+      sellRow.innerHTML = `<td>Sell</td><td>${sellPrice}</td><td>${sellAmount}</td>`;
+      sellBook.appendChild(sellRow);
+    }
+  }
+
+  setInterval(updatePrice, 1000);
+  render();
+</script>
+
+</body>
+</html>
